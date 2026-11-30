@@ -254,6 +254,31 @@ public sealed class CacheRestorationTests
 		Assert.That (registry.GetState ("device_testparent_testparent00").Definition.Properties, Is.Not.Empty);
 		}
 	[Test]
+	public void ConfigurationReplay_PartialPollingEditRetainsAuthenticationAndOtherIntervals ()
+		{
+		_driver.Stop ();
+		var replay = DataDrivenConfigurationController.ApplyConfigurationAction.ApplyAll;
+		Assert.That (Call ("ApplyConfigurationItems", replay, "", new Dictionary<string, DriverEntityValue?>
+			{
+			["UserName"] = new DriverEntityValue ("synthetic@example.invalid"),
+			["Password"] = new DriverEntityValue ("synthetic-password"),
+			["LightPollIntervalSeconds"] = new DriverEntityValue ("15"),
+			["SensorPollIntervalSeconds"] = new DriverEntityValue ("60")
+			}), Is.Null);
+		Assert.That (Call ("ApplyConfigurationItems", replay, "", new Dictionary<string, DriverEntityValue?>
+			{
+			["LightPollIntervalSeconds"] = new DriverEntityValue ("20")
+			}), Is.Null);
+		var configuration = Field<PlatformSharedConfiguration> ("_sharedConfiguration").Snapshot ();
+		Assert.Multiple (() =>
+			{
+			Assert.That (configuration.UserName, Is.EqualTo ("synthetic@example.invalid"));
+			Assert.That (configuration.Password, Is.EqualTo ("synthetic-password"));
+			Assert.That (configuration.LightPollInterval, Is.EqualTo (TimeSpan.FromSeconds (20)));
+			Assert.That (configuration.SensorPollInterval, Is.EqualTo (TimeSpan.FromSeconds (60)));
+			});
+		}
+	[Test]
 	public void ConfiguredChildMarkerSurvivesDriverReload ()
 		{
 		Seed (DeviceUxCategory.Outlet, DeviceType.Strip, "KP303", configured: true);
