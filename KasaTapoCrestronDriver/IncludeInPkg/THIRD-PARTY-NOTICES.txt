@@ -131,7 +131,7 @@ Documents: ssh-net
 
 ========================================================================
 driver
-Source: https://github.com/oznetmaster/KasaTapoCrestronDriver/blob/master/LICENSE
+Source: https://github.com/oznetmaster/KasaTapoCrestronDriver/blob/main/LICENSE
 
 MIT License with Commons Clause
 

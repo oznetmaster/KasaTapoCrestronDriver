@@ -49,12 +49,12 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       TEST_VERSION: ${{ inputs.version }}
       TEST_PACKAGE: KasaTapoCrestronDriver.ProcessorTests
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: master
           fetch-depth: 0
       - name: Verify configured release checks
         shell: pwsh
@@ -95,7 +95,7 @@ jobs:
       - name: Prepare test-package version
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF -ne 'refs/heads/master') { throw 'Run test releases from master.' }
+          if (!$env:DEFAULT_BRANCH -or $env:GITHUB_REF -cne "refs/heads/$env:DEFAULT_BRANCH") { throw 'Run test releases from the default branch.' }
           if ($env:TEST_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Use major.minor.patch.' }
           $tag = "processor-tests-v$env:TEST_VERSION"
           git show-ref --verify --quiet "refs/tags/$tag"
@@ -151,8 +151,8 @@ jobs:
         run: |
           git tag -a $env:TEST_TAG -m "KasaTapoCrestronDriver Tests $env:TEST_VERSION"
           if ($LASTEXITCODE -ne 0) { throw 'Test tag creation failed.' }
-          git push --atomic origin HEAD:refs/heads/master "refs/tags/$env:TEST_TAG"
-          if ($LASTEXITCODE -ne 0) { throw 'Release push failed; master may have advanced.' }
+          git push --atomic origin "HEAD:refs/heads/$env:DEFAULT_BRANCH" "refs/tags/$env:TEST_TAG"
+          if ($LASTEXITCODE -ne 0) { throw 'Release push failed; the default branch may have advanced.' }
       - name: Verify public driver artifact contents
         shell: pwsh
         run: |
