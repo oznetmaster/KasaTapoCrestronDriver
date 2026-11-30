@@ -192,49 +192,21 @@ jobs:
           "pkg_path=$($pkg.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
 
-      - name: Pack NuGet package
-        shell: pwsh
-        run: |
-          $outputDir = Join-Path $env:RUNNER_TEMP 'nuget-package'
-          $manifestPath = Join-Path $env:RUNNER_TEMP 'crestron-driver-package.json'
-          New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
+      - name: Report extension UI findings
+        continue-on-error: true
+        uses: oznetmaster/BuildAutomation/.github/actions/driver-ui-report@4e0c8ab0d557482671da0fa3567aef6a485bc450
+        with:
+          package: ${{ steps.package.outputs.pkg_path }}
 
-          $manifest = @{
-            standardVersion = '1.0'
-            packageType = 'CrestronHomeDriver'
-            driverPlatform = 'Crestron Home'
-            payloadType = 'pkg'
-            payloadFile = [System.IO.Path]::GetFileName("${{ steps.package.outputs.pkg_path }}")
-            containsManagedDllPayload = $false
-            packageId = 'CrestronHomeDriver.TpLink.KasaTapoPlatform'
-            packageVersion = "${{ steps.package_version.outputs.value }}"
-            displayName = 'Kasa/Tapo Platform Driver'
-            vendor = 'TP-Link'
-            driverCategory = 'Lighting'
-          } | ConvertTo-Json -Depth 5
-
-          Set-Content -Path $manifestPath -Value $manifest -Encoding UTF8
-
-          dotnet pack KasaTapoCrestronDriver/KasaTapoCrestronDriver.csproj -c Release --no-build --output $outputDir -p:PackageVersion="${{ steps.package_version.outputs.value }}" -p:PackageDriverPkgPath="${{ steps.package.outputs.pkg_path }}" -p:PackageDriverManifestPath="$manifestPath" -p:PackageReleaseNotesFile="${{ steps.release_notes.outputs.path }}"
-          if ($LASTEXITCODE -ne 0) { throw 'NuGet pack failed.' }
-          $packages = @(Get-ChildItem -LiteralPath $outputDir -Filter *.nupkg -File)
-          if ($packages.Count -ne 1) { throw 'Expected exactly one NuGet package.' }
-          ./tools/Test-NuGetDocumentation.ps1 -PackagePath $packages[0].FullName
-
-      - name: Locate NuGet package
+      - name: Pack and verify the NuGet package through Cake
         id: nuget_package
         shell: pwsh
+        env:
+          DRIVER_PAYLOAD: ${{ steps.package.outputs.pkg_path }}
+          RELEASE_VERSION: ${{ steps.package_version.outputs.value }}
+          RELEASE_NOTES_PATH: ${{ steps.release_notes.outputs.path }}
         run: |
-          $nupkg = Get-ChildItem -Path (Join-Path $env:RUNNER_TEMP 'nuget-package') -Filter *.nupkg -File |
-            Where-Object { $_.Name -notlike '*.symbols.nupkg' } |
-            Sort-Object LastWriteTimeUtc -Descending |
-            Select-Object -First 1
-
-          if ($null -eq $nupkg) {
-            throw 'No NuGet package (.nupkg) was generated.'
-          }
-
-          "nupkg_path=$($nupkg.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          ./tools/Pack-DriverReleaseNuGet.ps1 -PackagePath $env:DRIVER_PAYLOAD -Version $env:RELEASE_VERSION -OutputDirectory (Join-Path $env:RUNNER_TEMP 'nuget-package') -ReleaseNotesPath $env:RELEASE_NOTES_PATH -DisplayName 'Kasa/Tapo Platform Driver' -EmitGitHubOutput
 
       - name: Verify public driver artifact contents
         shell: pwsh
@@ -433,6 +405,11 @@ jobs:
           RELEASE_VERSION: ${{ inputs.public_version }}
         with:
           task: release-assets
+      - name: Report extension UI findings
+        continue-on-error: true
+        uses: oznetmaster/BuildAutomation/.github/actions/driver-ui-report@4e0c8ab0d557482671da0fa3567aef6a485bc450
+        with:
+          package: artifacts/release/NeilColvin_Platform_KasaTapo_IP_V2.pkg
       - uses: oznetmaster/BuildAutomation/.github/actions/release-freeze@d0973220540fa9a04e614d7f2a3f5e12e531b680
         with:
           version: ${{ inputs.public_version }}

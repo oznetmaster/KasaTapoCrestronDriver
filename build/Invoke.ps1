@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Neil Colvin. Build automation only; see repository LICENSE.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Task)
+param([Parameter(Mandatory)][string]$Task, [switch]$SharedDriverPackaging)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path $PSScriptRoot -Parent
 $component = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'component.json') -Raw | ConvertFrom-Json
@@ -23,4 +23,8 @@ if (!(Test-Path -LiteralPath $source)) {
 $actual = git -C $source rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $actual -ne $component.commit) { throw 'Build component revision mismatch.' }
 if (git -C $source status --porcelain --untracked-files=no) { throw 'Cached build component has local modifications.' }
-& (Join-Path $source 'Invoke-Build.ps1') -Root $repositoryRoot -Task $Task
+if ($SharedDriverPackaging) {
+    & (Join-Path $source 'Invoke-Build.ps1') -Root $source -Recipe 'DriverPackaging/release.recipe.json' -Task $Task
+} else {
+    & (Join-Path $source 'Invoke-Build.ps1') -Root $repositoryRoot -Task $Task
+}

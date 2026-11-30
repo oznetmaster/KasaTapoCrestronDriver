@@ -35,10 +35,7 @@ try {
   if(-not(Test-Path $payload)){throw 'Expected public driver payload is missing'}
   $guard=if(Test-Path 'tools/Assert-DriverPackageVersion.ps1'){'tools/Assert-DriverPackageVersion.ps1'}else{'scripts/Assert-DriverPackageVersion.ps1'}
   & $guard -PackagePath $payload -ManifestPath $package.manifest -ReleaseVersion $Version
-  $delivery=Join-Path $root ('artifacts/'+$package.id+'.delivery.json')
-  @{standardVersion='1.0';packageType='CrestronHomeDriver';driverPlatform='Crestron Home';payloadType='pkg';payloadFile=$package.payload;containsManagedDllPayload=$false;packageId=$package.id;packageVersion=$Version;displayName=$package.displayName;vendor=$package.vendor;driverCategory=$package.category}|ConvertTo-Json|Set-Content $delivery
-  & dotnet pack $package.project -c Release --no-build --output $out "-p:PackageVersion=$Version" "-p:PackageDriverPkgPath=$payload" "-p:PackageDriverManifestPath=$delivery" "-p:PackageReleaseNotesFile=$root/RELEASE-NOTES.md"
-  if($LASTEXITCODE){throw 'Driver NuGet wrapper packaging failed'}
+  & ./tools/Pack-DriverReleaseNuGet.ps1 -PackagePath $payload -Version $Version -OutputDirectory $out -ReleaseNotesPath "$root/RELEASE-NOTES.md"
   Copy-Item -LiteralPath $payload -Destination $out
  }
  foreach($file in @('README.md','CHANGELOG.md','RELEASE-NOTES.md','LICENSE')){Copy-Item -LiteralPath (Join-Path $root $file) -Destination $out}

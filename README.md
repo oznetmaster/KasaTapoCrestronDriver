@@ -2,7 +2,7 @@
 
 ## Current GitHub/NuGet release: 2.1.17
 
-[Download 2.1.17](https://github.com/oznetmaster/KasaTapoCrestronDriver/releases/tag/v2.1.17) or use the matching NuGet driver distribution. This patch improves discovery for SMART power strips that time out during batched requests. See the [release notes](RELEASE-NOTES.md). Existing configuration and pairing formats are retained. Crestron catalog/submission versions below retain their separate attribution.
+[Download 2.1.17](https://github.com/oznetmaster/KasaTapoCrestronDriver/releases/tag/v2.1.17) or use the matching NuGet driver distribution. This patch improves discovery for SMART power strips that time out during batched requests. See the [release notes](https://github.com/oznetmaster/KasaTapoCrestronDriver/blob/main/RELEASE-NOTES.md). Existing configuration and pairing formats are retained. Crestron catalog/submission versions below retain their separate attribution.
 
 ## Crestron availability
 
