@@ -581,6 +581,23 @@
       "nugetUrl": "https://www.nuget.org/packages/CrestronHomeDriver.TpLink.KasaTapoPlatform/2.1.17",
       "nugetPayloadSha256": "ad3e92c257144111def27b80405b8ac7fa22923e4c95bcd83341bcc694a603e2",
       "publishedUtc": "2026-11-22T07:50:59Z"
+    },
+    {
+      "id": "public-2.1.18",
+      "channel": "public",
+      "publicVersion": "2.1.18",
+      "driverVersion": "2.1.018.0000",
+      "purpose": "Update KasaTapoClient and the merged System.Text.Json runtime",
+      "url": "https://github.com/oznetmaster/KasaTapoCrestronDriver/releases/tag/v2.1.18",
+      "packageSha256": "788f9e24575166a6676b334f23aa6b6e81d70568b98c67453e935db436dfff7e",
+      "releaseSourceCommit": "ddfca89a3b64e506c6ffa5d463141d58fbc67cab",
+      "status": "released",
+      "date": "2026-12-15",
+      "publicationRun": 49388451955,
+      "manifestSha256": "4e6634f58c6aec7d9ed07f46cb00b28761ede3a0a6d1125eb33835cf7a9553d5",
+      "nugetUrl": "https://www.nuget.org/packages/CrestronHomeDriver.TpLink.KasaTapoPlatform/2.1.18",
+      "nugetPayloadSha256": "704f9c9cc4c7f473214bbce86630669a0a17505034aed202dafb4434eabc6841",
+      "publishedUtc": "2026-12-14T20:48:30Z"
     }
   ],
   "nugetDocumentationPatches": [
