@@ -10,6 +10,11 @@ project follows [Semantic Versioning](https://semver.org/).
 
 This changelog records shipped features, fixes, compatibility and runtime dependency changes. See [development and validation history](DEVELOPMENT-HISTORY.md) for tests, CI, build tooling and work not yet released.
 
+## [2.1.18](https://github.com/oznetmaster/KasaTapoCrestronDriver/releases/tag/v2.1.18) — 2026-12-15
+
+- Use KasaTapoClient 2.4.0 and ship System.Text.Json 10.0.16 in the driver package.
+- Incorporate the client’s SMART hub-child availability corrections since the previous public driver build.
+
 ## [2.1.17](https://github.com/oznetmaster/KasaTapoCrestronDriver/releases/tag/v2.1.17) — 2026-11-22
 
 - Use KasaTapoClient 2.2.2 to recover from timed-out SMART refresh batches with individual requests and read all pages of child outlets.
