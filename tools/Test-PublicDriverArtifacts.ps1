@@ -29,9 +29,23 @@ function Case([string]$Name, [string[]]$Paths, [bool]$ExpectPass) {
     $script:passed++
 }
 try {
-    $clean = Archive 'clean.pkg' @{'driver.dat'='{}'; 'driver.dll'='runtime'; 'uidefinitions/Ui.xml'='<ui/>'; 'THIRD-PARTY-NOTICES.txt'='license'}
-    $pdf = Archive 'help.pkg' @{'driver.dat'='{}'; 'Help.pdf'='%PDF-1.7'}
-    $mixed = Archive 'mixed.pkg' @{'Docs\HELP.PDF'='%PDF-1.7'}
+    $source = if ((Split-Path $PSScriptRoot -Leaf) -eq 'PublicDriverPackaging') { '../DriverPackaging/LICENSE' } else { '../LICENSE' }
+    $terms = (Get-Content -LiteralPath (Join-Path $PSScriptRoot $source) -Raw).Trim().ReplaceLineEndings("`r`n")
+    $clean = Archive 'clean.pkg' @{'driver.dat'='{}'; 'driver.dll'='runtime'; 'uidefinitions/Ui.xml'='<ui/>'; 'THIRD-PARTY-NOTICES.txt'="Header`n$terms`nDependency"}
+    $pdf = Archive 'help.pkg' @{'driver.dat'='{}'; 'Help.pdf'='%PDF-1.7'; 'THIRD-PARTY-NOTICES.txt'=$terms}
+    $mixed = Archive 'mixed.pkg' @{'Docs\HELP.PDF'='%PDF-1.7'; 'THIRD-PARTY-NOTICES.txt'=$terms}
+    $missing = Archive 'missing-notices.pkg' @{'driver.dat'='{}'; 'driver.dll'='runtime'}
+    Case 'missing notices' @($missing) $false
+    Case 'nested folder' @((Archive 'folder.pkg' @{'docs/THIRD-PARTY-NOTICES.txt'=$terms})) $false
+    Case 'truncated license' @((Archive 'short.pkg' @{'THIRD-PARTY-NOTICES.txt'=$terms.Substring(0, $terms.Length - 20)})) $false
+    Case 'wrong copyright' @((Archive 'other.pkg' @{'THIRD-PARTY-NOTICES.txt'=($terms -replace 'Neil Colvin','Another Author')})) $false
+    Case 'case mismatch' @((Archive 'case.pkg' @{'third-party-notices.txt'=$terms})) $false
+    $duplicate = [hashtable]::new([StringComparer]::Ordinal)
+    $duplicate['THIRD-PARTY-NOTICES.txt'] = $terms
+    $duplicate['third-party-notices.txt'] = $terms
+    Case 'duplicate notices' @((Archive 'duplicate.pkg' $duplicate)) $false
+    Case 'beta wrapper alone cannot license a driver' @((Archive 'driver.1.0.0-beta.1.nupkg' @{'LICENSE'=$terms; 'driver.PKG'=[IO.File]::ReadAllBytes($missing)})) $false
+    Case 'all drivers in release must comply' @((Archive 'multiple.zip' @{'driver.pkg'=[IO.File]::ReadAllBytes($clean); 'sub/second.pkg'=[IO.File]::ReadAllBytes($missing)})) $false
     Case 'runtime/UI/notices remain valid' @($clean) $true
     Case 'embedded help rejected' @($pdf) $false
     Case 'case-insensitive PDF and backslash path rejected' @($mixed) $false

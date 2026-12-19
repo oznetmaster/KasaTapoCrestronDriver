@@ -1,12 +1,45 @@
 # Copyright (c) 2026 Neil Colvin. MIT License; see LICENSE.
 # Shared source: oznetmaster/BuildAutomation/PublicDriverPackaging.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string[]]$Path)
+param([Parameter(Mandatory)][string[]]$Path, [string]$DriverLicensePath)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
 $script:archiveCount = 0
 $script:driverPackageCount = 0
 $limit = 256MB
+if (!$DriverLicensePath) {
+    $DriverLicensePath = if ((Split-Path $PSScriptRoot -Leaf) -eq 'PublicDriverPackaging') {
+        Join-Path $PSScriptRoot '../DriverPackaging/LICENSE'
+    } else { Join-Path $PSScriptRoot '../LICENSE' }
+}
+$utf8 = [Text.UTF8Encoding]::new($false, $true)
+$license = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $DriverLicensePath).Path, $utf8).ReplaceLineEndings("`n").Trim()
+if ($license -notmatch '(?im)^Copyright\b.*\p{L}{2}' -or $license -notmatch 'Permission is hereby granted') {
+    throw "Expected the reviewed driver copyright and MIT license terms in $DriverLicensePath."
+}
+
+function Assert-DriverNotice([IO.Compression.ZipArchive]$Archive, [string]$Label) {
+    $name = 'THIRD-PARTY-NOTICES.txt'
+    $found = @($Archive.Entries | Where-Object { $_.FullName -ieq $name })
+    if ($found.Count -ne 1 -or $found[0].FullName -cne $name -or $found[0].Length -le 0 -or $found[0].Length -gt 16MB) {
+        throw "Expected exactly one root $name (1 byte to 16 MiB) in $Label."
+    }
+    $inputStream = $found[0].Open()
+    try {
+        $bytes = [byte[]]::new($found[0].Length)
+        $offset = 0
+        while ($offset -lt $bytes.Length) {
+            $read = $inputStream.Read($bytes, $offset, $bytes.Length - $offset)
+            if (!$read) { throw "Truncated $name in $Label." }
+            $offset += $read
+        }
+        if ($inputStream.ReadByte() -ne -1) { throw "Invalid $name size in $Label." }
+    } finally { $inputStream.Dispose() }
+    $notice = $utf8.GetString($bytes).ReplaceLineEndings("`n")
+    if ($notice.Contains([char]0) -or !$notice.Contains($license)) {
+        throw "Missing complete driver copyright and LICENSE text in $Label!$name. Stage the reviewed notices before packaging."
+    }
+}
 
 function Test-Archive([IO.Stream]$Stream, [string]$Label, [int]$Depth) {
     if ($Depth -gt 6) { throw "Public artifact nesting exceeds the inspection limit: $Label" }
@@ -14,6 +47,7 @@ function Test-Archive([IO.Stream]$Stream, [string]$Label, [int]$Depth) {
     try {
         $script:archiveCount++
         if ($archive.Entries.Count -gt 100000) { throw "Public artifact has too many entries: $Label" }
+        if ($Label.EndsWith('.pkg', [StringComparison]::OrdinalIgnoreCase)) { Assert-DriverNotice $archive $Label }
         foreach ($entry in $archive.Entries) {
             $name = $entry.FullName.Replace('\', '/')
             if ($name.EndsWith('/')) { continue }
@@ -55,4 +89,4 @@ foreach ($file in $files) {
     finally { $stream.Dispose() }
 }
 if ($script:archiveCount -eq 0) { throw 'No public package or archive was inspected. Select the actual release assets.' }
-Write-Output "Public packaging verified: $($files.Count) files, $script:archiveCount archives, $script:driverPackageCount driver payloads; no submission PDFs."
+Write-Output "Public packaging verified: $($files.Count) files, $script:archiveCount archives, $script:driverPackageCount licensed driver payloads, no submission PDFs."
