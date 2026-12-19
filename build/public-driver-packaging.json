@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "sourceRepository": "oznetmaster/BuildAutomation",
-  "sourceCommit": "55bea5c8d79b38723bd643ae9ca07556d2aad311",
+  "sourceCommit": "77ab6ddfdcafe483d3b37591acf1054f4ce3bc7a",
   "sourceDirectory": "PublicDriverPackaging",
-  "policy": "Crestron submission PDFs are excluded from future public distributions",
+  "policy": "Every public driver pkg including betas requires the complete driver LICENSE in root THIRD-PARTY-NOTICES.txt. Submission PDFs are excluded.",
   "files": {
-    "tools/Assert-PublicDriverArtifacts.ps1": "e68b0b6a5a29ebb5c27c3d0b2126687996756c37bd92b19864d7890383363653",
-    "tools/Test-PublicDriverArtifacts.ps1": "3512ed96361ee68f8a12aa546d40282fa34d8bc4e11def2c80f0a2e5eb0c3f9a"
+    "tools/Assert-PublicDriverArtifacts.ps1": "b96b49ee493c9f78b5c3af0731ca4fbe40195417307732789714ffd835f635ec",
+    "tools/Test-PublicDriverArtifacts.ps1": "ef23c48ec9fa7ff2930a5f49c8059a7eccd998684cc30f1b7526577a2a7e98a5"
   }
 }
